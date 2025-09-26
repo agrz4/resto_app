@@ -1,0 +1,56 @@
+Asumsi utama
+
+Teknologi utama: Node.js (Express) untuk backend + MySQL untuk database. (Stack ini umum untuk sistem seperti ini.)
+
+Frontend: React (bisa diganti setelah kebutuhan UX disepakati).
+
+Pembayaran non-tunai diasumsikan sebagai entri transaksi dengan metode DEBIT, KREDIT, EWALLET (tidak mengintegrasikan gateway eksternal di versi awal — bisa ditambah nanti).
+
+Laporan berkala: harian / mingguan / bulanan.
+
+Spesifikasi fungsional & non-fungsional
+1. Fungsional (user stories / kebutuhan)
+
+Pelanggan / Kasir
+
+Buat pesanan (order) berisi satu atau lebih item (produk).
+
+Ubah / batalkan pesanan sebelum dibayar.
+
+Menghasilkan bill/tagihan ketika pesanan selesai.
+
+Pilih metode pembayaran: TUNAI atau NON_TUNAI (DEBIT/KREDIT/LAINNYA).
+
+Administrator / Stok
+
+CRUD produk (nama, deskripsi, kategori, harga, stok).
+
+Kategori produk: MAKANAN_UTAMA, APPETIZER, MINUMAN.
+
+Atur level minimal stok (reorder point) dan catatan supplier (opsional).
+
+Laporan
+
+Laporan penjualan per hari/minggu/bulan (total omzet, jumlah transaksi, item paling laku, kategori pendapatan).
+
+Laporan stok (stok tersisa, item habis, riwayat perubahan stok).
+
+Autentikasi & Otorisasi
+
+Login untuk Admin dan Kasir (role-based access).
+
+Audit/History
+
+Simpan riwayat transaksi dan perubahan stok (siapa, kapan, perubahan).
+
+2. Non-fungsional
+
+Performa: mampu menangani puluhan transaksi per menit.
+
+Keandalan: backup DB harian; transaksi ber-ACID (gunakan transaksi DB saat membuat order + mengurangi stok).
+
+Keamanan: hashing password, validasi input, prepared statements / parametrized queries.
+
+Skalabilitas: arsitektur dipisah backend & DB; migrasi ke layanan cloud mudah.
+
+Ketersediaan: UI kasir harus responsif pada layar desktop/tablet.
