@@ -1,19 +1,21 @@
 const express = require('express');
 const { protect } = require('../middleware/auth');
 const { restrictTo } = require('../middleware/role');
-const { 
-    createProduct, 
-    getProducts, 
-    updateProduct, 
-    deleteProduct 
+const {
+    createProduct,
+    getProducts,
+    updateProduct,
+    deleteProduct
 } = require('../controllers/productController');
 const router = express.Router();
 
-// Semua rute produk diakses oleh Admin
+// GET produk dapat diakses oleh Admin dan Kasir (untuk POS)
+router.get('/', protect, restrictTo(['admin', 'kasir']), getProducts);
+
+// Rute lainnya hanya Admin
 router.use(protect, restrictTo(['admin']));
 
 router.route('/')
-    .get(getProducts)    // READ All
     .post(createProduct); // CREATE
 
 router.route('/:id')

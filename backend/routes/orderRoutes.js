@@ -1,11 +1,12 @@
 const express = require('express');
 const { protect } = require('../middleware/auth');
 const { restrictTo } = require('../middleware/role');
-const { 
-    getOrders, 
-    createOrder, 
-    cancelOrder, 
-    getOrderDetails
+const {
+    getOrders,
+    createOrder,
+    cancelOrder,
+    getOrderDetails,
+    processPayment
 } = require('../controllers/orderController');
 const router = express.Router();
 
@@ -22,7 +23,7 @@ router.route('/:id')
 router.route('/:id/cancel')
     .put(cancelOrder); // UPDATE Status to Cancelled & Restore Stock
 
-// Pembayaran (lanjutan, tapi disiapkan)
-// router.route('/:id/pay').post(processPayment); 
+router.route('/:id/pay')
+    .post(processPayment); // PROCESS PAYMENT
 
 module.exports = router;

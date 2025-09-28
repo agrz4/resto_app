@@ -1,62 +1,79 @@
--- Tabel pengguna (Admin & Pelanggan)
-CREATE TABLE users (
-    user_id INT AUTO_INCREMENT PRIMARY KEY,
+-- Membuat database
+CREATE DATABASE restaurant_db;
+USE restaurant_db;
+
+-- Tabel Customer
+CREATE TABLE Customer (
+    customerid INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    role ENUM('admin', 'pelanggan') NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    phone VARCHAR(20),
+    email VARCHAR(100) UNIQUE
 );
 
--- Tabel produk/menu
-CREATE TABLE products (
-    product_id INT AUTO_INCREMENT PRIMARY KEY,
+-- Tabel Category
+CREATE TABLE Category (
+    categoryid INT AUTO_INCREMENT PRIMARY KEY,
+    categoryname VARCHAR(100) NOT NULL
+);
+
+-- Tabel Product
+CREATE TABLE Product (
+    productid INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    category ENUM('Makanan Utama', 'Appetizer', 'Minuman') NOT NULL,
     price DECIMAL(10,2) NOT NULL,
-    stock INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    categoryid INT,
+    CONSTRAINT fk_product_category FOREIGN KEY (categoryid)
+        REFERENCES Category(categoryid)
+        ON UPDATE CASCADE ON DELETE SET NULL
 );
 
--- Tabel pesanan
-CREATE TABLE orders (
-    order_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL, -- pelanggan yang pesan
-    admin_id INT NOT NULL, -- admin yang input pesanan
-    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    total_amount DECIMAL(10,2) NOT NULL,
-    status ENUM('pending', 'paid', 'cancelled') DEFAULT 'pending',
-    FOREIGN KEY (user_id) REFERENCES users(user_id),
-    FOREIGN KEY (admin_id) REFERENCES users(user_id)
+-- Tabel Stock
+CREATE TABLE Stock (
+    stockid INT AUTO_INCREMENT PRIMARY KEY,
+    productid INT UNIQUE,
+    quantity INT NOT NULL,
+    lastupdate DATETIME DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_stock_product FOREIGN KEY (productid)
+        REFERENCES Product(productid)
+        ON UPDATE CASCADE ON DELETE CASCADE
 );
 
--- Detail pesanan
-CREATE TABLE order_items (
-    order_item_id INT AUTO_INCREMENT PRIMARY KEY,
-    order_id INT NOT NULL,
-    product_id INT NOT NULL,
+-- Tabel Order
+CREATE TABLE Order (
+    orderid INT AUTO_INCREMENT PRIMARY KEY,
+    orderdate DATETIME DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(50) DEFAULT 'Pending',
+    customerid INT,
+    CONSTRAINT fk_order_customer FOREIGN KEY (customerid)
+        REFERENCES Customer(customerid)
+        ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- Tabel OrderItem
+CREATE TABLE OrderItem (
+    orderitemid INT AUTO_INCREMENT PRIMARY KEY,
+    orderid INT,
+    productid INT,
     quantity INT NOT NULL,
     price DECIMAL(10,2) NOT NULL,
-    FOREIGN KEY (order_id) REFERENCES orders(order_id),
-    FOREIGN KEY (product_id) REFERENCES products(product_id)
+    subtotal DECIMAL(10,2) GENERATED ALWAYS AS (quantity * price) STORED,
+    CONSTRAINT fk_orderitem_order FOREIGN KEY (orderid)
+        REFERENCES Order(orderid)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_orderitem_product FOREIGN KEY (productid)
+        REFERENCES Product(productid)
+        ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
--- Pembayaran
-CREATE TABLE payments (
-    payment_id INT AUTO_INCREMENT PRIMARY KEY,
-    order_id INT NOT NULL,
-    payment_method ENUM('tunai', 'non_tunai') NOT NULL,
+-- Tabel Payment
+CREATE TABLE Payment (
+    paymentid INT AUTO_INCREMENT PRIMARY KEY,
+    orderid INT,
+    paymentmethod VARCHAR(50),
     amount DECIMAL(10,2) NOT NULL,
-    paid_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (order_id) REFERENCES orders(order_id)
-);
-
--- Riwayat stok (opsional, untuk log keluar/masuk stok)
-CREATE TABLE stock_movements (
-    movement_id INT AUTO_INCREMENT PRIMARY KEY,
-    product_id INT NOT NULL,
-    change_qty INT NOT NULL,
-    movement_type ENUM('in', 'out') NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (product_id) REFERENCES products(product_id)
+    paymentdate DATETIME DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(50) DEFAULT 'Unpaid',
+    CONSTRAINT fk_payment_order FOREIGN KEY (orderid)
+        REFERENCES Order(orderid)
+        ON UPDATE CASCADE ON DELETE CASCADE
 );

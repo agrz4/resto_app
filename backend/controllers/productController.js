@@ -4,9 +4,10 @@ const db = require('../config/db');
 exports.getProducts = async (req, res) => {
     try {
         const [products] = await db.execute(
-            `SELECT p.*, c.name AS category_name
-             FROM products p
-             JOIN product_categories c ON p.category_id = c.category_id
+            `SELECT p.productid AS product_id, p.name, p.price, c.categoryname AS category_name, s.quantity AS stock
+             FROM Product p
+             JOIN Category c ON p.categoryid = c.categoryid
+             JOIN Stock s ON p.productid = s.productid
              ORDER BY p.name`
         );
         res.status(200).json(products);
@@ -17,13 +18,18 @@ exports.getProducts = async (req, res) => {
 
 // CREATE Product
 exports.createProduct = async (req, res) => {
-    const { name, category_id, price, stock, reorder_point, supplier_note } = req.body;
+    const { name, categoryid, price, stock } = req.body;
     try {
         const [result] = await db.execute(
-            'INSERT INTO products (name, category_id, price, stock, reorder_point, supplier_note) VALUES (?, ?, ?, ?, ?, ?)',
-            [name, category_id, price, stock || 0, price, reorder_point || 0, supplier_note || null]
+            'INSERT INTO Product (name, price, categoryid) VALUES (?, ?, ?)',
+            [name, price, categoryid]
         );
-        res.status(201).json({ message: 'Product created successfully', productId: result.insertId });
+        const productId = result.insertId;
+        await db.execute(
+            'INSERT INTO Stock (productid, quantity) VALUES (?, ?)',
+            [productId, stock || 0]
+        );
+        res.status(201).json({ message: 'Product created successfully', productId });
     } catch (error) {
         res.status(500).json({ message: 'Error creating product', error });
     }
@@ -32,18 +38,24 @@ exports.createProduct = async (req, res) => {
 // UPDATE Product
 exports.updateProduct = async (req, res) => {
     const productId = req.params.id;
-    const { name, category_id, price, stock, reorder_point, supplier_note } = req.body;
-    
+    const { name, categoryid, price, stock } = req.body;
+
     try {
         const [result] = await db.execute(
-            `UPDATE products SET name=?, category_id=?, price=?, stock=?, reorder_point=?, supplier_note=? 
-             WHERE product_id=?`,
-            [name, category_id, price, stock, reorder_point, supplier_note, productId]
+            `UPDATE Product SET name=?, price=?, categoryid=?
+             WHERE productid=?`,
+            [name, price, categoryid, productId]
         );
 
         if (result.affectedRows === 0) {
             return res.status(404).json({ message: 'Product not found' });
         }
+
+        await db.execute(
+            'UPDATE Stock SET quantity=? WHERE productid=?',
+            [stock, productId]
+        );
+
         res.status(200).json({ message: 'Product updated successfully' });
     } catch (error) {
         res.status(500).json({ message: 'Error updating product', error });
@@ -55,8 +67,8 @@ exports.deleteProduct = async (req, res) => {
     const productId = req.params.id;
     try {
         // PERINGATAN: Hapus fisik. Gunakan soft delete jika ada FK.
-        const [result] = await db.execute('DELETE FROM products WHERE product_id = ?', [productId]);
-        
+        const [result] = await db.execute('DELETE FROM Product WHERE productid = ?', [productId]);
+
         if (result.affectedRows === 0) {
             return res.status(404).json({ message: 'Product not found' });
         }
