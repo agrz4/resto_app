@@ -4,7 +4,13 @@ const db = require('../config/db');
 exports.getProducts = async (req, res) => {
     try {
         const [products] = await db.execute(
-            `SELECT p.productid AS product_id, p.name, p.price, c.categoryname AS category_name, s.quantity AS stock
+            `SELECT 
+                p.productid AS product_id,
+                p.name,
+                p.price,
+                p.categoryid AS category_id,
+                c.categoryname AS category_name,
+                s.quantity AS stock
              FROM Product p
              JOIN Category c ON p.categoryid = c.categoryid
              JOIN Stock s ON p.productid = s.productid
